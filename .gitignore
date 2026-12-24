@@ -1,0 +1,11 @@
+node_modules
+dist
+public/wasm
+*.log
+.DS_Store
+.vscode
+.idea
+
+# Dự án dùng pnpm
+package-lock.json
+yarn.lock

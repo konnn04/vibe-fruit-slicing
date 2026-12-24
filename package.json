@@ -1,0 +1,35 @@
+{
+  "name": "vibe-fruit-slicing",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Game chém trái cây 3D chơi bằng tay qua webcam (Three.js, MediaPipe, Vite)",
+  "license": "MIT",
+  "author": "konnn04",
+  "homepage": "https://konnn04.github.io/vibe-fruit-slicing/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/konnn04/vibe-fruit-slicing.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --open",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.0.0",
+    "@fontsource/dela-gothic-one": "^5.0.0",
+    "@mediapipe/tasks-vision": "1.5.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

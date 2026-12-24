@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#1a0805" />
+  <meta name="description" content="Game chém hoa quả chơi bằng tay qua camera: chụm ngón cái với ngón trỏ rồi vung để chém." />
+  <title>Chém Hoa Quả</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M2 9a14 14 0 0 0 28 0z' fill='%231c5a25'/><path d='M5 9a11 11 0 0 0 22 0z' fill='%23e81f35'/><path d='M3 28 29 3' stroke='%23ffcf5a' stroke-width='2.5'/></svg>" />
+</head>
+<body data-screen="load">
+  <canvas id="gl"></canvas>
+
+  <main id="intro" class="screen">
+    <h1 class="title" aria-label="Chém Hoa Quả">
+      <span class="half top" aria-hidden="true">Chém<br />Hoa Quả</span>
+      <span class="half bottom" aria-hidden="true">Chém<br />Hoa Quả</span>
+      <span class="cutline" aria-hidden="true"></span>
+    </h1>
+    <p id="lead" class="lead">Chụm ngón cái với ngón trỏ là rút dao. Vung tay là chém.</p>
+    <div class="actions">
+      <button id="btn-cam" class="btn primary" data-i18n="start.camera">Bật camera và chơi</button>
+      <button id="btn-mouse" class="btn" data-i18n="start.mouse">Chơi bằng chuột</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <p class="note" data-i18n="privacy">Hình từ camera được xử lý ngay trên máy bạn, không gửi đi đâu. Thư viện MediaPipe có gửi số liệu hiệu năng (không kèm hình) về Google.</p>
+  </main>
+
+  <section id="menu" class="screen" aria-label="Chọn chế độ chơi" data-i18n-label="aria.menu">
+    <header>
+      <div class="gesture" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="thread"></i><i class="slash"></i></div>
+      <h2 id="menu-title">Chụm tay rồi vung qua một quả để chọn</h2>
+    </header>
+    <div class="choices">
+      <button class="choice" data-choice="classic"><span class="slot"></span><b data-i18n="mode.classic">Ba mạng</b><span data-i18n="mode.classic.about">Rơi quả hay trúng bom là mất mạng</span><em></em></button>
+      <button class="choice" data-choice="rush"><span class="slot"></span><b data-i18n="mode.rush">60 giây</b><span data-i18n="mode.rush.about">Khế vàng, ớt hiểm, dưa băng</span><em></em></button>
+      <button class="choice" data-choice="zen"><span class="slot"></span><b data-i18n="mode.zen">Thảnh thơi</b><span data-i18n="mode.zen.about">90 giây, không có bom</span><em></em></button>
+    </div>
+  </section>
+
+  <section id="play" class="screen" aria-label="Đang chơi" data-i18n-label="aria.play">
+    <div class="hud-score"><output id="score">0</output><span id="best"></span></div>
+    <div class="hud-mid"><output id="time"></output><div id="powers"><i class="gold"></i><i class="cold"></i><i class="hot"></i></div></div>
+    <div id="lives" role="img"></div>
+  </section>
+
+  <section id="over" class="screen" aria-label="Kết quả" data-i18n-label="aria.over">
+    <div class="result">
+      <figure id="photo"><canvas></canvas><button id="btn-save" class="btn small" data-i18n="photo.save">Lưu ảnh</button></figure>
+      <div class="tally">
+        <p id="r-mode"></p>
+        <output id="r-score">0</output>
+        <p id="r-record"></p>
+        <dl><div><dt data-i18n="stat.fruits">Quả đã chém</dt><dd id="r-fruits"></dd></div><div><dt data-i18n="stat.combo">Chuỗi dài nhất</dt><dd id="r-combo"></dd></div><div><dt data-i18n="stat.sweet">Nhát giữa tâm</dt><dd id="r-sweet"></dd></div></dl>
+      </div>
+    </div>
+    <div class="choices">
+      <button class="choice" data-choice="again"><span class="slot"></span><b data-i18n="again">Chơi lại</b></button>
+      <button class="choice" data-choice="menu"><span class="slot"></span><b data-i18n="change">Đổi chế độ</b></button>
+    </div>
+  </section>
+
+  <div id="fx" aria-hidden="true"></div>
+  <div id="banner" role="status"><b></b><span></span></div>
+  <div id="hand-lost" role="status" data-i18n="hand.lost">Đưa tay vào khung hình để chơi tiếp</div>
+
+  <nav id="tools" aria-label="Công cụ" data-i18n-label="aria.tools">
+    <button id="t-lang" aria-label="Switch to English" data-i18n-label="lang.switch">EN</button>
+    <button id="t-pause" aria-label="Tạm dừng" data-i18n-label="pause.do"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" /></svg></button>
+    <button id="t-set" aria-label="Cài đặt" data-i18n-label="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.600" /><circle cx="8" cy="17" r="2.600" /></svg></button>
+    <button id="t-mute" aria-label="Tắt tiếng" data-i18n-label="mute" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" /><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12" /><path class="off" d="m17 9.500 5 5m0-5-5 5" /></svg></button>
+    <button id="t-full" aria-label="Toàn màn hình" data-i18n-label="fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+  </nav>
+
+  <dialog id="pause" aria-labelledby="p-title">
+    <h2 id="p-title" data-i18n="settings">Cài đặt</h2>
+    <div class="scroll">
+      <section>
+        <fieldset class="row"><legend data-i18n="lang">Ngôn ngữ</legend><div class="seg"><label><input type="radio" name="lang" value="vi" /><span lang="vi">Tiếng Việt</span></label><label><input type="radio" name="lang" value="en" /><span lang="en">English</span></label></div></fieldset>
+      </section>
+      <section>
+        <h3 data-i18n="set.slicing">Cách chém</h3>
+        <fieldset class="row"><legend data-i18n="set.gesture">Cử chỉ rút dao</legend><div class="seg"><label><input type="radio" name="gesture" value="pinch" /><span data-i18n="gesture.pinch">Chụm hai ngón</span></label><label><input type="radio" name="gesture" value="point" /><span data-i18n="gesture.point">Chừa ngón trỏ</span></label></div></fieldset>
+        <p id="ges-hint" class="hint"></p>
+        <label class="row"><span data-i18n="set.sense">Độ nhạy cử chỉ</span><input id="s-sense" type="range" min="70" max="150" step="5" /><output for="s-sense"></output></label>
+        <p class="hint" data-i18n="set.sense.about">Kéo sang phải nếu làm đúng mà dao không ra, sang trái nếu dao tự bật.</p>
+        <fieldset class="row"><legend data-i18n="set.hands">Số tay theo dõi</legend><div class="seg"><label><input type="radio" name="hands" value="1" /><span data-i18n="hands.1">1 tay</span></label><label><input type="radio" name="hands" value="2" /><span data-i18n="hands.2">2 tay</span></label></div></fieldset>
+        <p class="hint" data-i18n="set.hands.about">Theo dõi 1 tay thì nhẹ máy hơn.</p>
+      </section>
+      <section>
+        <h3 data-i18n="set.area">Vùng chơi</h3>
+        <label class="row"><span data-i18n="set.mx">Lề hai bên</span><input id="s-mx" type="range" min="0" max="35" step="1" /><output for="s-mx"></output></label>
+        <label class="row"><span data-i18n="set.my">Lề trên dưới</span><input id="s-my" type="range" min="0" max="30" step="1" /><output for="s-my"></output></label>
+        <p class="hint" data-i18n="set.area.about">Trái cây chỉ bay trong khung vàng. Tăng lề nếu tay bạn hay ra khỏi tầm camera hoặc không muốn với xa.</p>
+      </section>
+      <section>
+        <h3 data-i18n="set.camera">Camera</h3>
+        <label class="row"><span data-i18n="set.camera.pick">Camera đang dùng</span><select id="s-cam"></select></label>
+        <p id="cam-hint" class="hint" role="status"></p>
+        <fieldset class="row"><legend data-i18n="set.look">Nền</legend><div class="seg"><label><input type="radio" name="look" value="0" /><span data-i18n="look.lacquer">Sơn mài</span></label><label><input type="radio" name="look" value="1" /><span data-i18n="look.raw">Camera gốc</span></label></div></fieldset>
+        <label class="row"><span data-i18n="set.dark">Độ tối nền</span><input id="s-dark" type="range" min="0" max="90" step="5" /><output for="s-dark"></output></label>
+        <p id="p-diag" class="hint"></p>
+      </section>
+      <section>
+        <h3 data-i18n="set.gfx">Đồ hoạ</h3>
+        <fieldset class="row"><legend data-i18n="set.quality">Chất lượng</legend><div class="seg"><label><input type="radio" name="quality" value="auto" /><span data-i18n="q.auto">Tự động</span></label><label><input type="radio" name="quality" value="high" /><span data-i18n="q.high">Đẹp</span></label><label><input type="radio" name="quality" value="light" /><span data-i18n="q.light">Nhẹ</span></label></div></fieldset>
+        <p id="q-hint" class="hint"></p>
+        <label class="row"><span data-i18n="set.res">Độ nét</span><input id="s-res" type="range" min="50" max="100" step="5" /><output for="s-res"></output></label>
+        <label class="row"><span data-i18n="set.shake">Rung màn hình</span><input id="s-shake" type="range" min="0" max="100" step="5" /><output for="s-shake"></output></label>
+        <label class="row"><span data-i18n="set.fps">Hiện số khung hình (FPS)</span><input id="s-fps" type="checkbox" /></label>
+        <details>
+          <summary data-i18n="gpu.title">Cách bật GPU để có bản Đẹp</summary>
+          <ol>
+            <li id="gpu-1"></li>
+            <li data-i18n="gpu.2">Windows: vào Cài đặt, Hệ thống, Màn hình, Đồ hoạ. Thêm trình duyệt vào danh sách rồi chọn Hiệu năng cao.</li>
+            <li data-i18n="gpu.3">Đóng hẳn trình duyệt, mở lại, rồi vào game.</li>
+            <li data-i18n="gpu.4">Chưa được thì cập nhật driver card đồ hoạ và khởi động lại máy.</li>
+          </ol>
+          <p id="gpu-check" class="hint"></p>
+        </details>
+      </section>
+      <section>
+        <h3 data-i18n="set.sound">Âm thanh</h3>
+        <label class="row"><span data-i18n="set.master">Âm lượng chung</span><input id="s-master" type="range" min="0" max="100" step="5" /><output for="s-master"></output></label>
+        <label class="row"><span data-i18n="set.music">Nhạc nền</span><input id="s-music" type="range" min="0" max="100" step="5" /><output for="s-music"></output></label>
+        <label class="row"><span data-i18n="set.fx">Hiệu ứng</span><input id="s-fx" type="range" min="0" max="100" step="5" /><output for="s-fx"></output></label>
+      </section>
+    </div>
+    <div class="actions"><button id="p-resume" class="btn primary" data-i18n="done" autofocus>Xong</button><button id="p-menu" class="btn" data-i18n="quit">Bỏ ván này</button></div>
+  </dialog>
+  <output id="fps" hidden></output>
+  <div id="field" aria-hidden="true"></div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
